@@ -20,6 +20,7 @@ A lightweight macOS menubar calendar app. Lives in your system tray, shows the c
 - **Open a day** — click any day to open it in the Calendar app (default) or Google Calendar in your browser, chosen in Settings. The first time PopCal opens the Calendar app, macOS asks for permission to control it.
 - **Today highlighting** — today's date is always clearly marked with your accent color
 - **Configurable week start** — choose Sunday or Monday as the first day of the week
+- **Launch at login** — optional, toggled in Settings
 - **Settings** — right-click or ⌘-click the menubar icon to access settings
 - **Dark/Light mode** — respects your system appearance
 
@@ -90,7 +91,9 @@ To have PopCal start automatically:
 
 Open Settings via the context menu (right-click or ⌘-click the menubar icon):
 
+- **Launch at login** — start PopCal automatically when you log in
 - **Week starts on** — Sunday or Monday
+- **Clicking a day opens** — the Calendar app or Google Calendar
 - **Enable hotkey** — toggle the global shortcut on/off
 - **Shortcut** — click "Record" and press any key combination to set a new hotkey
 

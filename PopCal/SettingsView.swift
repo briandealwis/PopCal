@@ -1,10 +1,13 @@
 import SwiftUI
 import Carbon
+import ServiceManagement
 
 struct SettingsView: View {
     @StateObject private var prefs = AppPreferences.shared
     @State private var isRecordingHotkey = false
     @State private var monitor: Any?
+    @State private var launchAtLogin = LaunchAtLogin.status
+    @State private var launchAtLoginError: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,6 +30,38 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 20) {
 
                     // Calendar section
+                    settingsSection(title: "General") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            settingsRow(label: "Launch at login") {
+                                Toggle("", isOn: Binding(
+                                    get: { launchAtLogin == .enabled || launchAtLogin == .requiresApproval },
+                                    set: { setLaunchAtLogin($0) }
+                                ))
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                            }
+
+                            if launchAtLogin == .requiresApproval {
+                                HStack(spacing: 4) {
+                                    Text("Allow PopCal in Login Items to finish.")
+                                    Button("Open Login Items…") {
+                                        SMAppService.openSystemSettingsLoginItems()
+                                    }
+                                    .buttonStyle(.link)
+                                }
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            }
+
+                            if let launchAtLoginError {
+                                Text(launchAtLoginError)
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.red)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+
                     settingsSection(title: "Calendar") {
                         VStack(spacing: 10) {
                             settingsRow(label: "Week starts on") {
@@ -113,8 +148,13 @@ struct SettingsView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
         }
-        .frame(width: 380, height: 300)
+        .frame(width: 380, height: 360)
         .background(Color(nsColor: .windowBackgroundColor))
+        .onAppear { launchAtLogin = LaunchAtLogin.status }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Pick up changes made in System Settings → Login Items.
+            launchAtLogin = LaunchAtLogin.status
+        }
         .onDisappear { stopRecording() }
     }
 
@@ -151,6 +191,18 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Launch at Login
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try LaunchAtLogin.set(enabled)
+            launchAtLoginError = nil
+        } catch {
+            launchAtLoginError = "Couldn't \(enabled ? "add PopCal to" : "remove PopCal from") Login Items: \(error.localizedDescription)"
+        }
+        launchAtLogin = LaunchAtLogin.status
+    }
+
     // MARK: - Hotkey Recording
 
     func startRecording() {
@@ -177,5 +229,25 @@ struct SettingsView: View {
         prefs.hotkeyKeyCode = Int(event.keyCode)
         prefs.hotkeyModifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         stopRecording()
+    }
+}
+
+// MARK: - LaunchAtLogin
+
+/// Registers PopCal as a login item with SMAppService (macOS 13+). The system
+/// keeps the state (users can also change it in System Settings → General →
+/// Login Items), so it is read from there rather than stored in UserDefaults.
+enum LaunchAtLogin {
+    static var status: SMAppService.Status { SMAppService.mainApp.status }
+
+    static func set(_ enabled: Bool) throws {
+        let service = SMAppService.mainApp
+        if enabled {
+            guard service.status != .enabled else { return }
+            try service.register()
+        } else {
+            guard service.status != .notRegistered && service.status != .notFound else { return }
+            try service.unregister()
+        }
     }
 }
