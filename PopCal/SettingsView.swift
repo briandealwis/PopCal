@@ -148,7 +148,7 @@ struct SettingsView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
         }
-        .frame(width: 380, height: 360)
+        .frame(width: 380, height: 460)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { launchAtLogin = LaunchAtLogin.status }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
